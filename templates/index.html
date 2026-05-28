@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PAN Card Tampering Detection</title>
+  <link rel="stylesheet" href="../static/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- Background canvas for animated grid -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Glowing orbs -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <div class="page-wrapper">
+
+    <!-- ── HEADER ── -->
+    <header class="site-header">
+      <div class="header-badge">
+        <span class="badge-dot"></span>
+        <span class="badge-text">AI / ML Project</span>
+      </div>
+      <h1 class="site-title">
+        PAN Card<br /><em>Tampering Detection</em>
+      </h1>
+      <p class="site-subtitle">
+        Upload an original and a suspected PAN card to run structural similarity analysis and detect forgery.
+      </p>
+    </header>
+
+    <!-- ── UPLOAD SECTION ── -->
+    <section class="upload-section">
+
+      <!-- Original PAN Card -->
+      <div class="upload-card" id="upload-original">
+        <div class="upload-label">
+          <span class="label-icon">◈</span>
+          <span>Original PAN Card</span>
+        </div>
+        <div class="drop-zone" id="dz-original" onclick="document.getElementById('input-original').click()">
+          <div class="dz-inner">
+            <div class="dz-icon">
+              <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M24 8L24 32" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M14 18L24 8L34 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M8 36H40" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <p class="dz-text">Click or drag &amp; drop</p>
+            <p class="dz-hint">PNG, JPG up to 10 MB</p>
+          </div>
+          <div class="dz-preview" id="preview-original" style="display:none">
+            <img id="img-preview-original" alt="Original preview" />
+            <div class="dz-overlay">
+              <span>Change Image</span>
+            </div>
+          </div>
+        </div>
+        <input type="file" id="input-original" accept="image/*" hidden />
+      </div>
+
+      <!-- VS divider -->
+      <div class="vs-divider">
+        <div class="vs-line"></div>
+        <span class="vs-text">VS</span>
+        <div class="vs-line"></div>
+      </div>
+
+      <!-- Tampered PAN Card -->
+      <div class="upload-card" id="upload-tampered">
+        <div class="upload-label">
+          <span class="label-icon">◆</span>
+          <span>Suspected Tampered Card</span>
+        </div>
+        <div class="drop-zone" id="dz-tampered" onclick="document.getElementById('input-tampered').click()">
+          <div class="dz-inner">
+            <div class="dz-icon">
+              <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M24 8L24 32" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M14 18L24 8L34 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M8 36H40" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <p class="dz-text">Click or drag &amp; drop</p>
+            <p class="dz-hint">PNG, JPG up to 10 MB</p>
+          </div>
+          <div class="dz-preview" id="preview-tampered" style="display:none">
+            <img id="img-preview-tampered" alt="Tampered preview" />
+            <div class="dz-overlay">
+              <span>Change Image</span>
+            </div>
+          </div>
+        </div>
+        <input type="file" id="input-tampered" accept="image/*" hidden />
+      </div>
+
+    </section>
+
+    <!-- ── COMPARE BUTTON ── -->
+    <div class="action-row">
+      <button class="compare-btn" id="compare-btn" disabled>
+        <span class="btn-icon">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
+            <path d="M20 20L17 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M8 11H14M11 8V14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="btn-text">Analyse &amp; Compare</span>
+        <span class="btn-shimmer"></span>
+      </button>
+    </div>
+
+    <!-- ── LOADER ── -->
+    <div class="loader-section" id="loader" style="display:none">
+      <div class="loader-ring">
+        <div class="ring-segment"></div>
+        <div class="ring-core">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L12 6M12 18L12 22M4.93 4.93L7.76 7.76M16.24 16.24L19.07 19.07M2 12H6M18 12H22M4.93 19.07L7.76 16.24M16.24 7.76L19.07 4.93" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <p class="loader-label">Running SSIM Analysis…</p>
+      <p class="loader-sub">Comparing structural similarity index</p>
+    </div>
+
+    <!-- ── RESULT SECTION ── -->
+    <section class="result-section" id="result-section" style="display:none">
+
+      <!-- Score Card -->
+      <div class="score-card" id="score-card">
+        <div class="score-header">
+          <span class="score-eyebrow">Similarity Score</span>
+          <span class="score-tag" id="verdict-tag">—</span>
+        </div>
+        <div class="score-display">
+          <span class="score-number" id="score-number">0</span>
+          <span class="score-pct">%</span>
+        </div>
+        <div class="score-bar-track">
+          <div class="score-bar-fill" id="score-bar"></div>
+        </div>
+        <p class="score-desc" id="score-desc">—</p>
+      </div>
+
+      <!-- Output Images Grid -->
+      <div class="output-grid">
+
+        <div class="output-card">
+          <div class="output-label">
+            <span class="ol-dot ol-original"></span>
+            Original Result
+          </div>
+          <div class="output-img-wrap">
+            <img id="out-original" alt="Original Result" />
+          </div>
+        </div>
+
+        <div class="output-card">
+          <div class="output-label">
+            <span class="ol-dot ol-tampered"></span>
+            Tampered Result
+          </div>
+          <div class="output-img-wrap">
+            <img id="out-tampered" alt="Tampered Result" />
+          </div>
+        </div>
+
+        <div class="output-card">
+          <div class="output-label">
+            <span class="ol-dot ol-diff"></span>
+            Difference Map
+          </div>
+          <div class="output-img-wrap">
+            <img id="out-diff" alt="Difference Image" />
+          </div>
+        </div>
+
+        <div class="output-card">
+          <div class="output-label">
+            <span class="ol-dot ol-thresh"></span>
+            Threshold Mask
+          </div>
+          <div class="output-img-wrap">
+            <img id="out-thresh" alt="Threshold Image" />
+          </div>
+        </div>
+
+      </div><!-- /output-grid -->
+
+    </section>
+
+    <!-- ── FOOTER ── -->
+    <footer class="site-footer">
+      <span class="footer-mono">PAN-DETECT v1.0</span>
+      <span class="footer-sep">·</span>
+      <span class="footer-mono">Structural Similarity Index Method</span>
+      <span class="footer-sep">·</span>
+      <span class="footer-mono">Final Year AI/ML Project</span>
+    </footer>
+
+  </div><!-- /page-wrapper -->
+
+  <script src="../static/script.js"></script>
+</body>
+</html>
